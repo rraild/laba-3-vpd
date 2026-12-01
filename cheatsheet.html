@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ВПД · Шпаргалка к лабораторной № 3</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1rem; }
+    body { margin: 0; color: #162c30; background: #eef5f2; font: 1rem/1.6 system-ui, sans-serif; }
+    header { background: #102e30; color: #e7faf2; padding: 2.8rem 1.25rem 2.2rem; }
+    header > div, main { max-width: 62rem; margin: auto; }
+    h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.06; letter-spacing: -.035em; margin: .3em 0; }
+    header p { margin: .55rem 0; }
+    main { padding: 1.2rem 1rem 3rem; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1.2rem; }
+    nav a { background: #fff; border: 1px solid #bad3cb; border-radius: 1rem; padding: .18rem .7rem; }
+    a { color: #005747; text-underline-offset: .18em; }
+    section { padding: clamp(1rem, 4vw, 1.8rem); border: 1px solid #cfe0d8; border-radius: .85rem; background: white; margin: 1rem 0; }
+    h2 { font-size: clamp(1.42rem, 4vw, 2rem); line-height: 1.18; margin: 0 0 .8rem; }
+    h3 { margin: 1.45rem 0 .55rem; line-height: 1.25; }
+    p { margin-block: .55rem; }
+    code, pre { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+    code { overflow-wrap: anywhere; }
+    pre { margin: .65rem 0; padding: .8rem 1rem; background: #133338; color: #e7faf2; border-radius: .45rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    th, td { padding: .45rem .6rem; border-bottom: 1px solid #dbe8e2; text-align: left; vertical-align: top; }
+    th { background: #eaf5ee; }
+    table { border-collapse: collapse; width: 100%; margin: .65rem 0; font-size: .94rem; }
+    .scroll { overflow-x: auto; }
+    .note { padding: .55rem .85rem; border-left: .25rem solid #168470; background: #edf8f2; }
+    li + li { margin-top: .35rem; }
+    @media print {
+      header { background: white; color: #102e30; padding: .3rem 0; }
+      body, pre { background: white; color: #102e30; }
+      nav { display: none; }
+      section { border: none; padding: 0; }
+      h2, h3 { break-after: avoid; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <p>Введение в профессиональную деятельность · ЛР № 3</p>
+    <h1>От байта до URI</h1>
+    <p>Шпаргалка к защите · Дмитриев Владимир Викторович · М3О-104БВ-26 · № 8</p>
+    <p>Raspberry Pi · Ubuntu 26.04.1 LTS · AArch64 · GCC 15.2.0 · Python 3.14.4 · Node.js 22.22.1</p>
+  </div>
+</header>
+<main>
+  <nav aria-label="Части лабораторной">
+    <a href="#strings">I · Кодировки</a><a href="#regex">II · Регулярки</a>
+    <a href="#validation">III · Валидация</a><a href="#uri">IV · URI</a>
+    <a href="#naming">V · Имена</a><a href="web/index.html">Открыть форму</a>
+  </nav>
+
+  <section id="strings">
+    <h2>I. Байты, символы и кодировки</h2>
+    <p>Байт — единица хранения. На Raspberry Pi в нём 8 бит. Кодовая точка — номер в Unicode, например <code>U+0451</code> для «ё». Кодовая единица — минимальный блок конкретной кодировки: 8 бит в UTF-8, 32 бита в UTF-32. Кодировка задаёт, как получить кодовые единицы и байты из текста. Видимый знак может объединять несколько кодовых точек, например букву и комбинируемый акцент.</p>
+
+    <h3>2.1. Почему у Hello две длины?</h3>
+    <p><code>char text[] = "Hello"</code> создаёт шесть ячеек. <code>sizeof text</code> учитывает весь массив, а <code>strlen(text)</code> считает байты перед первым <code>'\0'</code>. Нулевой байт стоит по индексу 5 и завершает C-строку. Цикл в <a href="strings/ascii.c">ascii.c</a> обходит все шесть элементов и печатает их код в dec и hex.</p>
+    <pre>H → 72 → 48 hex    e → 101 → 65 hex    l → 108 → 6C hex
+l → 108 → 6C hex   o → 111 → 6F hex    \0 → 0 → 00 hex</pre>
+
+    <h3>2.2 и 2.6. UTF-8 и UTF-32 на одних строках</h3>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Текст</th><th scope="col"><code>strlen</code><br>UTF-8</th><th scope="col"><code>sizeof</code><br>char[]</th><th scope="col">Байты UTF-8 в hex</th><th scope="col">UTF-32 LE / BE<br>байты без BOM</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Hello</th><td>5</td><td>6</td><td><code>48 65 6C 6C 6F</code></td><td>20 / 20</td></tr>
+        <tr><th scope="row">Привет</th><td>12</td><td>13</td><td><code>D0 9F D1 80 D0 B8 D0 B2 D0 B5 D1 82</code></td><td>24 / 24</td></tr>
+        <tr><th scope="row">ёж</th><td>4</td><td>5</td><td><code>D1 91 D0 B6</code></td><td>8 / 8</td></tr>
+        <tr><th scope="row">大学</th><td>6</td><td>7</td><td><code>E5 A4 A7 E5 AD A6</code></td><td>8 / 8</td></tr>
+        <tr><th scope="row">😳</th><td>4</td><td>5</td><td><code>F0 9F 98 B3</code></td><td>4 / 4</td></tr>
+      </tbody>
+    </table></div>
+    <p>В <a href="strings/utf8.c">utf8.c</a> функция <code>dump_bytes</code> получает указатель и размер массива отдельным аргументом. Внутри функции <code>sizeof text</code> дал бы размер указателя. Приведение к <code>unsigned char</code> сохраняет числовые значения байтов 0–255 независимо от знаковости <code>char</code>. Следующее приведение к <code>unsigned int</code> приводит аргумент к типу для <code>%02X</code>. Цикл до <code>strlen</code> печатает данные до нулевого байта.</p>
+    <p>В <a href="strings/encoding.py">encoding.py</a> метод <code>encode</code> создаёт <code>bytes</code>, <code>len</code> измеряет его размер, а <code>hex(" ")</code> показывает байты с пробелами. UTF-32 отводит четыре байта на каждое скалярное значение Unicode. Для ASCII это вчетверо больше, для выбранного эмодзи размеры совпали. У <code>大</code> кодовая точка <code>U+5927</code>. В LE младший байт идёт первым, в BE первым идёт старший.</p>
+    <pre>大学
+utf-32     FF FE 00 00 | 27 59 00 00 66 5B 00 00
+utf-32-le              27 59 00 00 66 5B 00 00
+utf-32-be              00 00 59 27 00 00 5B 66</pre>
+    <p><code>FF FE 00 00</code> в начале результата <code>encode("utf-32")</code> на Raspberry Pi — метка порядка байтов (BOM), которая сообщает декодеру, что дальше следует LE. У BE метка выглядела бы как <code>00 00 FE FF</code>. Явные кодеки <code>utf-32-le</code> и <code>utf-32-be</code> здесь выдают данные без BOM.</p>
+
+    <h3>2.3–2.5. Одни коды, разные типы</h3>
+    <p><a href="strings/types.c">types.c</a> печатает четыре раза <code>Hello</code>: числа передаются в <code>putchar</code> по одному. Выражение <code>sizeof a / sizeof a[0]</code> даёт число элементов массива. При пяти элементах размеры <code>char[]</code>, <code>short[]</code>, <code>int[]</code> и <code>unsigned long long[]</code> составили 5, 10, 20 и 40 байт. Совпадают числовые значения элементов, а их представление и шаг в памяти зависят от типа. Для <code>%s</code> нужен указатель на последовательность <code>char</code> с нулём в конце. У пятиэлементного <code>char[]</code> из этого опыта такого нуля тоже нет.</p>
+    <p>Префикс <code>L</code> создаёт широкий литерал. На Raspberry Pi <code>sizeof(wchar_t) = 4</code>, <code>L"Hello"</code> занимает 24 байта при <code>wcslen = 5</code>, <code>L"Привет"</code> — 28 при <code>wcslen = 6</code>. <code>wcslen</code> считает элементы до <code>L'\0'</code>, <code>sizeof</code> измеряет весь объект в байтах. Контрольный запуск на Windows с MinGW-w64 GCC 16.2.0 дал <code>sizeof(wchar_t) = 2</code>, размеры массивов 12 и 14 байт при тех же <code>wcslen</code>. Ширина <code>wchar_t</code> и модель широких символов зависят от реализации. Ширина в 32 бита сама по себе не задаёт формат UTF-32.</p>
+    <p>Здесь <code>CHAR_BIT = 8</code>, размеры <code>int / long / long long</code> составили <code>4 / 8 / 8</code> байт. Доступны <code>uint8_t / uint16_t / uint32_t / uint64_t</code> размером <code>1 / 2 / 4 / 8</code> байт. Макросы <code>UINTN_MAX</code> проверяются через <code>#ifdef</code>, поскольку exact-width типы объявляются при наличии типа ровно указанной ширины без padding-битов. Число бит на C-байт задаёт <code>CHAR_BIT</code>.</p>
+    <ul>
+      <li><code>uint32_t</code> выражает требование ровно 32 бита. Поэтому по нему сразу видна ширина регистра или поля протокола. Для сериализации поля отдельно задаётся порядок байтов.</li>
+      <li><code>uint_least32_t</code> — тип минимального размера среди беззнаковых типов шириной хотя бы 32 бита. Здесь 4 байта.</li>
+      <li><code>uint_fast32_t</code> — выбранный реализацией быстрый тип шириной хотя бы 32 бита. Здесь 8 байт.</li>
+    </ul>
+
+    <h3>2.7. Что означает байт B8?</h3>
+    <p>Windows-1251 сопоставляет байту <code>B8</code> букву «ё». В UTF-8 у <code>B8</code> начало <code>10</code>, характерное для байта продолжения, поэтому при чтении с него Python выбрасывает <code>UnicodeDecodeError</code>. Строка «ё» кодируется как <code>B8</code> в Windows-1251, <code>D1 91</code> в UTF-8 и <code>51 04 00 00</code> в UTF-32 LE.</p>
+
+    <h3>2.8. Что именно кодирует Base64?</h3>
+    <pre>大学 → E5 A4 A7 E5 AD A6 → 5aSn5a2m → E5 A4 A7 E5 AD A6 → 大学</pre>
+    <p><a href="strings/base64_demo.py">base64_demo.py</a> получает UTF-8-байты через <code>encode</code>, переводит их в Base64 через <code>b64encode</code>, затем восстанавливает байты через <code>b64decode</code> и читает их как UTF-8. Промежуточный <code>decode("ascii")</code> превращает выход <code>b64encode</code> в Python-строку.</p>
+    <p>Три байта дают 24 бита, которые делятся на четыре шестибитных индекса алфавита. Поэтому длина обычной записи с padding равна <code>4 × ceil(n / 3)</code>. Шесть байт из примера дают восемь ASCII-символов. Остаток из одного байта даёт два <code>=</code>, из двух байтов — один: <code>A → QQ==</code>, <code>AB → QUI=</code>, <code>ABC → QUJD</code>. Для байтов <code>FB FF EF 01 02</code> обычный результат <code>+//vAQI=</code>, URL-safe результат <code>-__vAQI=</code>. Python сохраняет padding и в URL-safe варианте.</p>
+    <p>JSON и текстовые каналы могут переносить такой ASCII-текст внутри строки и восстановить исходные байты после получения. В БД бинарный тип хранит байты напрямую и экономит место и преобразования. Base64 обратим без ключа.</p>
+
+    <h3>2.9–2.11. Гомоглифы, идентификаторы и HTML</h3>
+    <pre>М3О-304БВ-26 → U+041C U+0033 U+041E
+M3O-304БВ-26 → U+004D U+0033 U+004F
+Equal: False</pre>
+    <p><code>group[:3]</code> берёт первые три кодовые точки, <code>ord</code> получает их числовые значения, <code>==</code> сравнивает строки. Похожие знаки важны для безопасности: пользователь может принять подменённое имя, домен или идентификатор за знакомый.</p>
+    <p><a href="strings/identifiers.c">identifiers.c</a> и <a href="strings/encoding.py">encoding.py</a> на Raspberry Pi успешно использовали имена <code>студент</code> и <code>学生</code>. GCC в режиме C17 и Python напечатали 304 и 7. Для командного проекта нужны согласованные правила алфавита и стиля, чтобы имена было проще искать, набирать и проверять на подмену символов.</p>
+    <p>В <a href="strings/entities.html">entities.html</a> браузер показывает одну букву «ё» из трёх записей. Литерал в UTF-8 хранится байтами <code>D1 91</code>. HTML-ссылки <code>&amp;#1105;</code> и <code>&amp;#x451;</code> записывают число 1105 в десятичной и шестнадцатеричной системе. HTML-парсер преобразует их в одну и ту же точку <code>U+0451</code>.</p>
+    <p><a href="results/strings.txt">Полный вывод экспериментов</a> · <a href="results/environment.txt">Версии инструментов</a></p>
+  </section>
+
+  <section id="regex">
+    <h2>II. Генератор и степени двойки</h2>
+    <h3>3.1. Что делает регулярное выражение?</h3>
+    <p>Шаблон описывает допустимые последовательности. <code>.</code> совпадает с одним символом с учётом режима обработки переносов, <code>\d</code> ищет цифру, <code>\w</code> словесный символ, <code>\s</code> пробельный. Заглавные <code>\D \W \S</code> ищут дополнения этих классов. <code>[abc]</code> ищет один из трёх символов, <code>[^abc]</code> любой другой. <code>^</code> и <code>$</code> привязывают шаблон к границам строки в используемом режиме. <code>(...)</code> захватывает группу, <code>(?:...)</code> группирует без захвата, <code>|</code> задаёт альтернативу. Квантификаторы <code>* + ? {n,m}</code> задают соответственно 0 и более, 1 и более, 0 или 1 и диапазон от n до m повторений.</p>
+    <p>Жадный <code>&lt;.*&gt;</code> на <code>&lt;a&gt;&lt;b&gt;</code> захватывает всё до последней <code>&gt;</code>. Ленивый <code>&lt;.*?&gt;</code> находит сначала <code>&lt;a&gt;</code>, затем отдельным совпадением <code>&lt;b&gt;</code>. Обратная косая черта позволяет искать метасимвол буквально, например <code>\.</code> для точки.</p>
+    <h3>3.2. Где находятся три контрольные вставки?</h3>
+    <p><a href="regex/generator.c">generator.c</a> проходит по ASCII-байтам строки <code>Vladimir Dmitriev Viktorovich</code> и печатает каждый десятичный код без разделителя. Например, <code>V</code> даёт <code>86</code>, <code>l</code> — <code>108</code>, пробел — <code>32</code>. Два цикла выводят по 50 000 цифр из <code>'0' + rand() % 10</code>. Seed <code>304</code> повторяет опыт на той же реализации C. Перенаправление <code> &gt; </code> сохраняет stdout в файл. Наличие только ASCII-цифр позволяет считать размер в байтах по числу знаков.</p>
+    <p class="note">Вставка содержит 80 цифр. Все три вхождения начинаются со смещений 0, 50 080 и 100 160. Размер исходного файла 100 240 байт.</p>
+    <h3>3.3–3.4. Как подсчитываются и удаляются совпадения?</h3>
+    <p><a href="regex/regex.py">regex.py</a> создаёт записи <code>str(2 ** n)</code> для <code>n</code> от 0 до 64 включительно. <code>re.escape</code> трактует строку как литерал. <code>re.findall</code> возвращает неперекрывающиеся вхождения одного шаблона. Сумма 43 696 получена по 65 независимым поискам в исходнике. Разные шаблоны могут посчитать одни и те же позиции, например <code>1</code> и <code>16</code> внутри <code>16</code>.</p>
+    <p><code>re.sub(pattern, "", result)</code> удаляет найденные подстроки из текущего результата. Шаблоны обходятся в обратном порядке, от 2⁶⁴ до 2⁰. Если из <code>1024</code> первым удалить <code>1</code>, получится <code>024</code> и исходный шаблон <code>1024</code> уже не найдётся. При склейке соседних фрагментов могут появляться новые совпадения для следующих проходов. Итоговый файл содержит <strong>56 624 байта</strong>. Разница в байтах измеряет объём удалённых данных, а подсчёт исходных совпадений измеряет число срабатываний шаблонов.</p>
+    <p><a href="results/regex.txt">Таблица для всех 65 степеней и контрольные данные</a></p>
+  </section>
+
+  <section id="validation">
+    <h2>III. Валидация формы</h2>
+    <p><a href="web/validation.js">validation.js</a> загружается с <code>defer</code>, получает форму из DOM и слушает <code>submit</code>. <code>preventDefault()</code> удерживает страницу, а <code>textContent</code> выводит текст проверки. ФИО проверяется на заполненность после <code>trim()</code>.</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Поле</th><th scope="col">Правило</th><th scope="col">Пример проверки</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Группа</th><td><code>^М3О-\d{3}БВ-\d{2}$</code>, режим <code>u</code></td><td><code>М3О-304БВ-26</code> проходит. <code>M3O-304БВ-26</code> отклоняется из-за латинских букв.</td></tr>
+        <tr><th scope="row">Телефон</th><td><code>^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$</code></td><td><code>+7 (999) 123-45-67</code> проходит. Без скобок, пробелов или дефисов учебный шаблон не совпадает.</td></tr>
+        <tr><th scope="row">E-mail</th><td><code>^[^\s@]+@[^\s@]+\.[^\s@]+$</code></td><td><code>student@example.org</code> проходит. <code>student@example</code> отклоняется. Правило проверяет учебную форму адреса, полная спецификация и существование почтового ящика требуют иных проверок.</td></tr>
+        <tr><th scope="row">Дата</th><td><code>^\d{4}-\d{2}-\d{2}$</code> и проверка через <code>Date</code></td><td>Совпадение по regex есть у <code>2026-02-31</code>. При обратном форматировании нормализованная дата отличается, поэтому форма её отклоняет. <code>2024-02-29</code> проходит.</td></tr>
+        <tr><th scope="row">URI</th><td>Абсолютный HTTP(S), затем <code>new URL(...)</code></td><td>Учебный URI проходит. Относительный путь и адрес с портом 99999 отклоняются.</td></tr>
+      </tbody>
+    </table></div>
+    <p>У даты две проверки. Сначала проверяются цифры и разделители. Затем <code>checkDate</code> создаёт дату в UTC, проверяет валидность <code>getTime()</code> и сравнивает первые десять символов <code>toISOString()</code> с исходным значением. Так выявляются переполнения дня, а учебный диапазон годов начинается с 0001.</p>
+  </section>
+
+  <section id="uri">
+    <h2>IV. URI и percent-encoding</h2>
+    <pre>https://example.org:8443/api/v1/student-profile?id=304&amp;group=%D0%9C3%D0%9E-304%D0%91%D0%92-26#results</pre>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Компонент</th><th scope="col">Значение</th><th scope="col">Свойство URL</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Схема</th><td><code>https</code></td><td><code>protocol</code> возвращает <code>https:</code></td></tr>
+        <tr><th scope="row">Хост</th><td><code>example.org</code></td><td><code>hostname</code></td></tr>
+        <tr><th scope="row">Порт</th><td><code>8443</code></td><td><code>port</code></td></tr>
+        <tr><th scope="row">Путь</th><td><code>/api/v1/student-profile</code></td><td><code>pathname</code></td></tr>
+        <tr><th scope="row">Запрос</th><td><code>?id=304&amp;group=%D0%9C3%D0%9E-304%D0%91%D0%92-26</code></td><td><code>search</code></td></tr>
+        <tr><th scope="row">Фрагмент</th><td><code>#results</code></td><td><code>hash</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>Учебный <code>uriPattern.exec()</code> ловит шесть групп: схема и хост обязательны, порт, путь, запрос и фрагмент опциональны. <code>showUri</code> подписывает группы, затем печатает те же данные из объекта <code>URL</code>. У парсера определены правила обработки порта, IPv6-хостов, нормализации пути и других случаев. Например, шаблон примет числовой порт 99999, а <code>new URL</code> сообщит об ошибке. <code>searchParams</code> выдаёт декодированные пары <code>id = 304</code> и <code>group = М3О-304БВ-26</code>.</p>
+    <p><code>encodeURIComponent</code> берёт значение компонента. Для «М» байты UTF-8 <code>D0 9C</code> становятся <code>%D0%9C</code>. <code>decodeURIComponent</code> восстанавливает исходную группу. В запросе по отдельности кодируют значения параметров, чтобы оставить служебные разделители <code>&amp;</code> и <code>=</code> между параметрами.</p>
+    <pre>М3О-304БВ-26 → %D0%9C3%D0%9E-304%D0%91%D0%92-26 → М3О-304БВ-26</pre>
+    <ul>
+      <li>Percent-encoding записывает отдельные байты компонента URI как <code>%HH</code>, чтобы служебные знаки могли быть данными.</li>
+      <li>Числовая HTML-ссылка вроде <code>&amp;#x451;</code> указывает кодовую точку, которую подставляет HTML-парсер.</li>
+      <li>Base64 представляет блоки произвольных байтов текстом своего ASCII-алфавита.</li>
+    </ul>
+  </section>
+
+  <section id="naming">
+    <h2>V. Стиль и смысл имён</h2>
+    <p><code>studentName</code> — camelCase, <code>StudentProfile</code> — PascalCase, <code>student_name</code> — snake_case, <code>MAX_BUFFER_SIZE</code> — SCREAMING_SNAKE_CASE, <code>student-profile</code> — kebab-case. Выбран английский язык, snake_case для примеров переменных, kebab-case для составных имён URL.</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Исходное имя</th><th scope="col">Исправление</th><th scope="col">Почему</th></tr></thead>
+      <tbody>
+        <tr><td><code>LK_employee</code></td><td><code>employee_account</code></td><td>Термин целиком по-английски, <code>account</code> раскрывает смысл «личного кабинета».</td></tr>
+        <tr><td><code>user_kabinet</code></td><td><code>user_account</code></td><td>Последовательный термин вместо транслита.</td></tr>
+        <tr><td><code>Student_name</code></td><td><code>student_name</code></td><td>Оба слова в нижнем регистре по snake_case.</td></tr>
+        <tr><td><code>lichnyKabinetEmployee</code></td><td><code>employee_account</code></td><td>Смысл выражен двумя английскими словами в выбранном стиле.</td></tr>
+        <tr><td><code>/api/LK_employee/get-Dannye?user_Nomer=304</code></td><td><code>/api/employee-account/profile?user-number=304</code></td><td><code>profile</code> описывает данные, <code>user-number</code> сохраняет значение номера.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Финальный URI с тем же хостом и номером пользователя.</p>
+    <pre>https://server.example/employee-account/profile?user-number=304</pre>
+  </section>
+</main>
+</body>
+</html>

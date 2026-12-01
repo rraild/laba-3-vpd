@@ -1,0 +1,88 @@
+
+=== ascii ===
+Text: Hello
+sizeof: 6
+strlen: 5
+[0] H -> 72 -> 0x48
+[1] e -> 101 -> 0x65
+[2] l -> 108 -> 0x6C
+[3] l -> 108 -> 0x6C
+[4] o -> 111 -> 0x6F
+[5] \0 -> 0 -> 0x00
+
+=== utf8 ===
+Hello | strlen 5 | sizeof 6 | 48 65 6C 6C 6F
+Привет | strlen 12 | sizeof 13 | D0 9F D1 80 D0 B8 D0 B2 D0 B5 D1 82
+ёж | strlen 4 | sizeof 5 | D1 91 D0 B6
+大学 | strlen 6 | sizeof 7 | E5 A4 A7 E5 AD A6
+😳 | strlen 4 | sizeof 5 | F0 9F 98 B3
+
+=== types ===
+Hello | char[]: 5 bytes
+Hello | short[]: 10 bytes
+Hello | int[]: 20 bytes
+Hello | unsigned long long[]: 40 bytes
+CHAR_BIT: 8
+sizeof(int/long/long long): 4/8/8 bytes
+uint8_t: 1 bytes, 8 bits
+uint16_t: 2 bytes, 16 bits
+uint32_t: 4 bytes, 32 bits
+uint64_t: 8 bytes, 64 bits
+uint_least32_t: 4 bytes
+uint_fast32_t: 8 bytes
+sizeof(wchar_t): 4
+Hello | sizeof 24 | wcslen 5
+Привет | sizeof 28 | wcslen 6
+
+=== identifiers ===
+C: студент = 304, 学生 = 7
+
+=== encoding.py ===
+Hello
+  utf-8     |  5 bytes | 48 65 6c 6c 6f
+  utf-32-le | 20 bytes | 48 00 00 00 65 00 00 00 6c 00 00 00 6c 00 00 00 6f 00 00 00
+  utf-32-be | 20 bytes | 00 00 00 48 00 00 00 65 00 00 00 6c 00 00 00 6c 00 00 00 6f
+Привет
+  utf-8     | 12 bytes | d0 9f d1 80 d0 b8 d0 b2 d0 b5 d1 82
+  utf-32-le | 24 bytes | 1f 04 00 00 40 04 00 00 38 04 00 00 32 04 00 00 35 04 00 00 42 04 00 00
+  utf-32-be | 24 bytes | 00 00 04 1f 00 00 04 40 00 00 04 38 00 00 04 32 00 00 04 35 00 00 04 42
+ёж
+  utf-8     |  4 bytes | d1 91 d0 b6
+  utf-32-le |  8 bytes | 51 04 00 00 36 04 00 00
+  utf-32-be |  8 bytes | 00 00 04 51 00 00 04 36
+大学
+  utf-8     |  6 bytes | e5 a4 a7 e5 ad a6
+  utf-32-le |  8 bytes | 27 59 00 00 66 5b 00 00
+  utf-32-be |  8 bytes | 00 00 59 27 00 00 5b 66
+😳
+  utf-8     |  4 bytes | f0 9f 98 b3
+  utf-32-le |  4 bytes | 33 f6 01 00
+  utf-32-be |  4 bytes | 00 01 f6 33
+
+大学, BOM:
+  utf-32    | ff fe 00 00 27 59 00 00 66 5b 00 00
+  utf-32-le | 27 59 00 00 66 5b 00 00
+  utf-32-be | 00 00 59 27 00 00 5b 66
+
+0xB8 in cp1251: ё
+UTF-8 error: 'utf-8' codec can't decode byte 0xb8 in position 0: invalid start byte
+ё in cp1251: b8
+ё in utf-8: d1 91
+ё in utf-32-le: 51 04 00 00
+
+М3О-304БВ-26 U+041C U+0033 U+041E
+M3O-304БВ-26 U+004D U+0033 U+004F
+Equal: False
+Python: студент = 304, 学生 = 7
+
+=== base64_demo.py ===
+Text: 大学
+UTF-8 (6 bytes): e5 a4 a7 e5 ad a6
+Base64 (8 ASCII chars): 5aSn5a2m
+Decoded bytes: e5 a4 a7 e5 ad a6
+Decoded text: 大学
+b'A' -> QQ==
+b'AB' -> QUI=
+b'ABC' -> QUJD
+Standard: +//vAQI=
+URL-safe: -__vAQI=
